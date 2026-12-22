@@ -56,6 +56,8 @@ void sixdof_obj_fnpf::initialize_fnpf(lexer *p, fdm_fnpf *c, ghostcell *pgc)
     
     }
     
+    roll_input_.read(n6DOF,p->W1,p->mpirank==0,p->I45!=0);
+
     // all objects are triangulated; mass, CoG and inertia from the surface triangles
     
     if(p->X320>0 && p->mpirank==0)
@@ -281,6 +283,20 @@ void sixdof_obj_fnpf::externalForces_fnpf(lexer *p, ghostcell *pgc, int iter, bo
 
     if(pto_on_)
     pto_forces(p,pgc,iter);
+
+    // Kext, Mext and Next are inertial moments. The input acts about the longitudinal body axis.
+    if(roll_input_.enabled)
+    {
+        const double t = p->simtime + fnpf_roll::stage(p->A310,iter)*p->dt;
+        const double rate = omega_B(roll_input_.axis);
+        const double applied = roll_input_.torque(t);
+        const double loss = roll_input_.damping(rate);
+        const Eigen::Vector3d m = R_.col(roll_input_.axis)*(applied+loss);
+        Kext += m(0);
+        Mext += m(1);
+        Next += m(2);
+        if(iter==0) roll_input_.record(t,rate,applied,loss);
+    }
 }
 
 void sixdof_obj_fnpf::update_position_fnpf(lexer *p, ghostcell *pgc, bool finalize)

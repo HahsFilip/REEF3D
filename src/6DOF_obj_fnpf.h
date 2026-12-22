@@ -25,6 +25,7 @@ Authors: Hans Bihs, Tobias Martin
 
 #include"6DOF_obj.h"
 #include<vector>
+#include"fnpf_roll.h"
 
 //  Fluid access of the load models (ship module) in REEF3D::FNPF: velocity of the potential flow
 //  (grad phi on the sigma grid)
@@ -106,6 +107,7 @@ public:
     void ckpt_fnpf_rank_restore(const std::vector<std::vector<double>>&);
 
 private:
+    fnpf_roll roll_input_;
     
     void externalForces_fnpf(lexer*, ghostcell*, int, bool);
     
